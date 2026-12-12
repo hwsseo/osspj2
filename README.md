@@ -1,32 +1,36 @@
-# lean-prd 스타터 킷
+# FlagLog — 보안 동아리 주간 풀이 기록·랭킹
 
-과제 5 "BML 기반 Lean PRD Skill 구축"의 시작점입니다. 이 폴더의 내용을 자신의 저장소 루트에 그대로 복사하세요.
+> 워게임을 혼자 공부하는 보안 동아리원이 흐지부지되지 않도록, 아는 사람들끼리 "이번 주 누가 무엇을 풀었는지"를 함께 보는 서비스.
 
-## 들어 있는 것
+AI Open Source Software · **과제 5. BML 기반 Lean PRD Skill 구축** · 황서현 (2543852, 동아대 컴퓨터공학과)
 
-| 경로 | 상태 | 할 일 |
-|---|---|---|
-| `.claude/skills/lean-prd/SKILL.md` | **스켈레톤 (TODO)** | 완성 — Part A-1 |
-| `.claude/skills/lean-prd/references/*.md` | 완성 | 읽고, 최소 1개를 자신의 도메인에 맞게 보강 — Part A-2 |
-| `.claude/skills/lean-prd/assets/prd-templates/*.md` | 완성 | 필요 시 열 추가 가능 (필수 헤딩은 유지) |
-| `.claude/skills/lean-prd/scripts/validate_prd.py` | 완성 | `CUSTOM_RULES`에 규칙 2개 이상 추가 — Part A-3 |
-| `.github/ISSUE_TEMPLATE/experiment.md` | 완성 | 강의 Section 08 템플릿. Part C 실험을 Issue로 등록 |
-| `.github/workflows/validate-prd.yml` | 완성 | (가점) 그대로 두면 PR마다 검증 실행 |
-| `docs/prd/` | 비어 있음 | Skill이 생성 — Part B |
+## 저장소 구성
 
-## 권장 순서
+| 경로 | 내용 |
+|---|---|
+| `.claude/skills/lean-prd/` | 직접 완성한 Agent Skill (SKILL.md, references/, assets/, scripts/) |
+| `docs/prd/00~11-*.md` | Skill로 생성한 FlagLog 린스타트업 PRD 12종 |
+| `docs/prd/VALIDATION.txt` | 검증 스크립트 실행 결과 |
+| `docs/skill-session.md` | Skill 호출 프롬프트·되물음·답변 요약 |
+| `experiments/cycle-1/` | BML 사이클 1 증빙 (설문 문항·결과) |
+| `RETROSPECTIVE.md` | 회고 |
 
-1. `references/bml-cycle.md`를 먼저 읽는다. SKILL.md의 "왜 이 순서인가"는 여기서 나온다.
-2. `references/prd-section-guide.md`로 12개 파일의 규격을 파악한다.
-3. `SKILL.md`의 TODO를 위에서부터 채운다. 각 TODO에는 "무엇을"과 "왜"가 모두 필요하다.
-4. Claude Code를 열고 아이디어를 한 줄 입력해 본다. Skill이 트리거되지 않으면 `description`을 고친다.
-5. `python3 .claude/skills/lean-prd/scripts/validate_prd.py docs/prd`가 통과할 때까지 Skill 지시문을 고친다 — PRD 파일을 직접 고치는 것이 아니라 **Skill을 고쳐서 다시 생성**하는 것이 이 과제의 핵심이다.
-
-## Skill 인식 확인
+## 실행 방법
 
 ```bash
+# Claude Code에서 Skill 호출
 claude
-> /lean-prd
+> /lean-prd 보안 동아리원이 워게임 푼 기록을 공유하고 주간 랭킹을 보는 서비스
+
+# 실험 결과 반영
+> /lean-prd cycle
+
+# PRD 형식 검증 (기본 11개 + 추가 4개 규칙)
+python3 .claude/skills/lean-prd/scripts/validate_prd.py docs/prd | tee docs/prd/VALIDATION.txt
 ```
 
-슬래시 명령이 뜨지 않으면 `.claude/skills/lean-prd/SKILL.md`의 frontmatter(`name`, `description`)가 올바른 YAML인지 확인하세요.
+## Skill에서 바꾼 것 요약
+
+- **SKILL.md**: TODO 전체 작성. 생성 순서(가설→지표→MVP→실험→팀/스택→마일스톤→Pivot→개요)와 그 이유, 입력 질문 5개와 기본 가정, cycle 모드 결정별 갱신 표. v2에서 동점 가설 처리, 의향/행동 지표 구분 규칙 추가
+- **references/team-and-tech-stack-guide.md**: 학생 1인 프로젝트 팀 표 작성법, 동아리·커뮤니티용 무료 스택 카탈로그 추가 (상단 변경 이력)
+- **scripts/validate_prd.py**: 추가 규칙 4개 — 05·06·09 임계값 일치, 04/05 이벤트 이름 일치, 07 역할 표 구체성, 08 비용 출처·확인일
