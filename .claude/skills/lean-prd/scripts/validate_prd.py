@@ -29,6 +29,9 @@ ID 네임스페이스: 가설 H#, 지표 M#, 실험 E#, 마일스톤 MS#, Pivot 
   (지표와 마일스톤을 둘 다 M#로 쓰면 "M2 ≥ 50%"가 지표인지 마일스톤인지 읽을 수 없어 분리한다.)
 
 학생 확장 지점: 파일 하단 CUSTOM_RULES 에 함수를 추가한다 (과제 Part A-3).
+
+추가 규칙 (황서현, 2026-12-12): [consistency] 05·06·09 임계값 일치, [events] 04/05 이벤트 이름 일치,
+  [team] 07 역할 표 구체성(FTE 숫자·MS#), [sources] 08 비용 출처 URL·확인일.
 """
 from __future__ import annotations
 
@@ -356,27 +359,98 @@ BASE_RULES = [
 # 예시 규칙 두 개가 주석으로 있다. 참고해서 자신만의 규칙을 최소 2개 작성할 것.
 # ---------------------------------------------------------------------------
 
-# def rule_events_match(prd: Path, r: Report) -> None:
-#     """04 §3 이벤트 이름과 05 §4 이벤트 이름이 일치하는지."""
-#     ev = re.compile(r"`([a-z_]+)`")
-#     e04 = set(ev.findall(section(read(prd, "04-requirements.md"), "## 3. 비기능 요구사항")))
-#     e05 = set(ev.findall(section(read(prd, "05-metrics.md"), "## 4. 측정 방법과 이벤트")))
-#     if e04 != e05:
-#         r.fail(f"[events] 04/05 이벤트 불일치: 04에만 {sorted(e04 - e05)}, 05에만 {sorted(e05 - e04)}")
-#     else:
-#         r.ok("[events] 04/05 이벤트 이름 일치")
+# ===== 황서현 추가 규칙 (2026-12-12) =====
+# 기본 규칙은 "형식"만 본다. 아래 규칙은 파일을 나눠 쓸 때 가장 자주 깨지는
+# "같은 숫자·이름이 여러 파일에 흩어지는 문제"와 "착수 가능한 구체성"을 잡는다.
 
-# def rule_team_fte(prd: Path, r: Report) -> None:
-#     """07 §1 역할 표의 FTE 열에 숫자가 있는지."""
-#     rows = table_rows(section(read(prd, "07-team.md"), "## 1. 역할과 책임"))
-#     for row in rows:
-#         if len(row) >= 4 and not re.search(r"\d", row[3]):
-#             r.fail(f"[team] 07 §1 '{row[0]}' 투입(FTE)에 숫자 없음")
-#     r.ok("[team] FTE 검사 완료")
+NUM_RE = re.compile(r"(\d+(?:\.\d+)?)\s*%?")
+
+
+def _first_num(text: str) -> str | None:
+    m = NUM_RE.search(text or "")
+    return m.group(1) if m else None
+
+
+def rule_threshold_consistency(prd: Path, r: Report) -> None:
+    """[추가1] 05 §2 목표 · 06 §3 통과 임계값 · 09 §1 종료 조건의 숫자가 M#별로 같은지.
+    SKILL.md 4단계 1번 항목을 자동화한 것. 숫자를 한 파일만 고치면 실험 판단 기준이 둘로 갈린다."""
+    t05 = read(prd, "05-metrics.md")
+    targets: dict[str, str] = {}
+    for row in table_rows(section(t05, "## 2. AARRR 지표")):
+        if len(row) >= 6 and M_ID_RE.fullmatch(row[0]):
+            n = _first_num(row[5])
+            if n:
+                targets[row[0]] = n
+    bad = []
+    for row in table_rows(section(read(prd, "06-experiment-plan.md"), "## 3. 판단 기준")):
+        if len(row) >= 3:
+            mid = M_ID_RE.search(row[1])
+            if mid and mid.group(0) in targets and _first_num(row[2]) != targets[mid.group(0)]:
+                bad.append(f"06 {row[0]} {mid.group(0)} 통과={row[2]} vs 05 목표={targets[mid.group(0)]}")
+    t09 = section(read(prd, "09-milestones.md"), "## 1. 마일스톤 개요")
+    for row in table_rows(t09):
+        if len(row) >= 6:
+            for mid, num in re.findall(r"\b(M\d+)\s*≥\s*(\d+(?:\.\d+)?)", row[5]):
+                if mid in targets and num != targets[mid]:
+                    bad.append(f"09 {row[0]} {mid} 종료={num} vs 05 목표={targets[mid]}")
+    if bad:
+        for b in bad:
+            r.fail(f"[consistency] 임계값 불일치: {b}")
+    else:
+        r.ok(f"[consistency] 05·06·09 임계값 일치 (지표 {len(targets)}개)")
+
+
+def rule_events_match(prd: Path, r: Report) -> None:
+    """[추가2] 04 §3 이벤트 이름 집합과 05 §4 이벤트 이름 집합이 같은지.
+    이름이 하나라도 다르면 개발자가 심은 이벤트로 지표를 계산할 수 없다."""
+    ev = re.compile(r"`([a-z][a-z0-9_]+)`")
+    e04 = set(ev.findall(section(read(prd, "04-requirements.md"), "## 3. 비기능 요구사항")))
+    e05 = set(ev.findall(section(read(prd, "05-metrics.md"), "## 4. 측정 방법과 이벤트")))
+    if not e05:
+        r.fail("[events] 05 §4에 `snake_case` 이벤트 이름이 없음")
+    elif e04 != e05:
+        r.fail(f"[events] 04/05 이벤트 불일치: 04에만 {sorted(e04 - e05)}, 05에만 {sorted(e05 - e04)}")
+    else:
+        r.ok(f"[events] 04/05 이벤트 이름 일치 ({len(e05)}개)")
+
+
+def rule_team_concrete(prd: Path, r: Report) -> None:
+    """[추가3] 07 §1 역할 표: 6열이 다 차 있고, 투입에 숫자, 담당 마일스톤에 MS#가 있는지.
+    과제 명세 §5.1 '불충분한 예'(프론트 1명, 백엔드 1명)를 기계적으로 걸러낸다."""
+    rows = table_rows(section(read(prd, "07-team.md"), "## 1. 역할과 책임"))
+    if not rows:
+        r.fail("[team] 07 §1 역할 표 없음")
+        return
+    for row in rows:
+        name = row[0] if row else "?"
+        if len(row) < 6 or any(not c or c in ("—", "-") for c in row[:6]):
+            r.fail(f"[team] 07 §1 '{name}' 행에 빈 열이 있음")
+            continue
+        if not NUMBER_RE.search(row[3]):
+            r.fail(f"[team] 07 §1 '{name}' 투입(FTE)에 숫자 없음")
+        if not MS_ID_RE.search(row[4]):
+            r.fail(f"[team] 07 §1 '{name}' 담당 마일스톤에 MS# 없음")
+    r.ok(f"[team] 역할 {len(rows)}개 구체성 검사 완료")
+
+
+def rule_stack_sources(prd: Path, r: Report) -> None:
+    """[추가4] 08에 비용·한도 출처 URL이 3개 이상, 확인 일자(YYYY-MM-DD)가 있는지.
+    과제 유의사항: AI가 말한 가격은 오래됐을 수 있으므로 출처와 확인일을 남겨야 한다."""
+    t08 = read(prd, "08-tech-stack.md")
+    urls = set(re.findall(r"https?://[^\s)|]+", t08))
+    if len(urls) < 3:
+        r.fail(f"[sources] 08 비용·한도 출처 URL {len(urls)}개 — 최소 3개")
+    elif not re.search(r"확인[^\n]{0,20}\d{4}-\d{2}-\d{2}|\d{4}-\d{2}-\d{2}[^\n]{0,20}확인", t08):
+        r.warn("[sources] 08 출처는 있으나 확인 일자(YYYY-MM-DD)가 없음")
+    else:
+        r.ok(f"[sources] 08 출처 URL {len(urls)}개 + 확인일 있음")
+
 
 CUSTOM_RULES: list = [
-    # rule_events_match,
-    # rule_team_fte,
+    rule_threshold_consistency,
+    rule_events_match,
+    rule_team_concrete,
+    rule_stack_sources,
 ]
 
 # ---------------------------------------------------------------------------
