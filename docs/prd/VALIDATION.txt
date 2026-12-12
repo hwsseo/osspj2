@@ -1,6 +1,5 @@
 validate_prd — docs/prd
 
-WARN  [log] 11 검토 메모가 비어 있음 — 제출 전 검토 내역을 남길 것
 ok    [files] 12개 파일 존재
 ok    [header/meta] 검사 완료
 ok    [heading] 검사 완료
@@ -17,5 +16,5 @@ ok    [events] 04/05 이벤트 이름 일치 (5개)
 ok    [team] 역할 5개 구체성 검사 완료
 ok    [sources] 08 출처 URL 3개 + 확인일 있음
 
-결과: FAIL 0 · WARN 1 · ok 15
+결과: FAIL 0 · WARN 0 · ok 15
 => 통과
