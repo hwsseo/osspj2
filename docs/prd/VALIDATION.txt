@@ -4,14 +4,14 @@ ok    [files] 12개 파일 존재
 ok    [header/meta] 검사 완료
 ok    [heading] 검사 완료
 ok    [placeholder] 검사 완료
-ok    [H#] 가설 4개 정의·참조 검사 완료
+ok    [H#] 가설 5개 정의·참조 검사 완료
 ok    [M#] 지표-가설 커버리지 검사 완료
 ok    [MVP] In/Out 검사 완료
 ok    [stack] 기술 스택 표 검사 완료
 ok    [milestone] 마일스톤 검사 완료
 ok    [pivot] Pivot 트리거·옵션 검사 완료
 ok    [log] BML 로그 검사 완료
-ok    [consistency] 05·06·09 임계값 일치 (지표 5개)
+ok    [consistency] 05·06·09 임계값 일치 (지표 6개)
 ok    [events] 04/05 이벤트 이름 일치 (5개)
 ok    [team] 역할 5개 구체성 검사 완료
 ok    [sources] 08 출처 URL 3개 + 확인일 있음
